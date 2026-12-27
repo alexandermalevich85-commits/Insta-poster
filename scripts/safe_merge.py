@@ -20,7 +20,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-STATUS_RANK = {"published": 3, "scheduled": 2, "pending": 1, "failed": 0}
+STATUS_RANK = {"published": 3, "scheduled": 2, "pending": 1, "retry": 1, "expired": 1, "failed": 0}
 
 
 def git_show_stage(stage: int, path: str) -> str | None:

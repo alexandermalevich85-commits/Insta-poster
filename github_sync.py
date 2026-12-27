@@ -85,11 +85,12 @@ def pull_file(filename: str, local_path: str) -> bool:
     api_url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{filename}"
     headers = {
         "Authorization": f"token {token}",
-        "Accept": "application/vnd.github.v3+json",
+        # raw: the default JSON format returns empty content for files over 1 MB
+        "Accept": "application/vnd.github.raw+json",
     }
 
     try:
-        resp = requests.get(api_url, headers=headers, timeout=10)
+        resp = requests.get(api_url, headers=headers, timeout=60)
     except requests.ConnectionError:
         log.warning("No internet connection, skipping pull of %s", filename)
         return False
@@ -98,7 +99,14 @@ def pull_file(filename: str, local_path: str) -> bool:
         log.warning("Failed to pull %s: %s", filename, resp.status_code)
         return False
 
-    content = base64.b64decode(resp.json()["content"]).decode()
+    # Never overwrite local data with an empty or corrupted response
+    try:
+        content = resp.content.decode("utf-8")
+        json.loads(content)
+    except ValueError:
+        log.warning("Invalid JSON received for %s, keeping local copy", filename)
+        return False
+
     with open(local_path, "w", encoding="utf-8") as f:
         f.write(content)
     log.info("Pulled %s from GitHub", filename)

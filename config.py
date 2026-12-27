@@ -10,7 +10,14 @@ except ImportError:
 
 
 def _get(key: str, default: str = "") -> str:
-    """Get config value from environment variables."""
+    """Get config value: st.secrets first (Streamlit), then env vars."""
+    try:
+        import streamlit as st
+        val = st.secrets.get(key)
+        if val:
+            return val
+    except Exception:
+        pass
     return os.getenv(key, default)
 
 

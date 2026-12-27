@@ -242,6 +242,11 @@ def cmd_publish_next():
     for i, post in enumerate(pending):
         if post["status"] not in ("pending", "retry"):
             continue
+        # Safety: skip if already published (ig_media_id set) even if status is stale
+        if post.get("ig_media_id"):
+            log.warning("Skipping post %s — already has ig_media_id=%s (status=%s)",
+                        post["id"], post["ig_media_id"], post["status"])
+            continue
         scheduled = post.get("scheduled_at")
         if not scheduled:
             continue
@@ -310,6 +315,9 @@ def cmd_publish():
 
     MAX_PER_DAY = settings["posts_per_day"]
 
+    # Drop posts overdue by more than a day so downtime doesn't flood the feed
+    cmd_cleanup_stale()
+
     pending = load_pending()
     tz = pytz.timezone(TIMEZONE)
     now = datetime.now(tz)
@@ -331,7 +339,7 @@ def cmd_publish():
 
     due_count = sum(
         1 for p in pending
-        if p["status"] == "pending"
+        if p["status"] in ("pending", "retry")
         and p.get("scheduled_at")
         and datetime.fromisoformat(p["scheduled_at"]) <= now
     )
@@ -356,6 +364,7 @@ def cmd_cleanup_stale():
 
     Posts whose scheduled_at is more than 1 day in the past — we'll never
     publish them retroactively. Better to drop them than have a 150-deep queue.
+    Posts with status "retry" (manual retry from the app) are left alone.
     """
     pending = load_pending()
     tz = pytz.timezone(TIMEZONE)

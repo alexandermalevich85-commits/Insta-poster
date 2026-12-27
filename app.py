@@ -4,6 +4,7 @@ import json
 import os
 import sys
 import logging
+from datetime import datetime, timezone
 
 import requests
 import streamlit as st
@@ -506,14 +507,17 @@ with tab_queue:
                                 _res = _publish(_imgs, _caption, method=_os.getenv("IG_PUBLISH_METHOD"))
                                 _mid = _res.get("media_id")
                                 add_history_entry(post, _mid)
-                                # Remove from pending so autopublish won't re-publish
-                                pending.pop(i)
+                                # Mark as published (keep in list with green 🟢, prevent re-publish by autopublish)
+                                pending[i]["status"] = "published"
+                                pending[i]["published_at"] = datetime.now(timezone.utc).isoformat()
+                                pending[i]["ig_media_id"] = _mid
+                                pending[i]["error"] = None
                                 save_json(PENDING_FILE, pending)
                                 sync_to_github(
                                     [(PENDING_FILE, "Manual publish via Streamlit")],
                                     "Manual publish via Streamlit",
                                 )
-                                st.success(f"Опубликовано!")
+                                st.success(f"Опубликовано! media_id={_mid}")
                                 st.rerun()
                             except Exception as _e:
                                 pending[i]["status"] = "failed"
@@ -523,7 +527,8 @@ with tab_queue:
             with col5:
                 if post.get("status") in ("failed", "retry", "schedule_failed"):
                     if st.button("Повторить", key=f"retry_{i}"):
-                        pending[i]["status"] = "pending"
+                        # "retry" (not "pending") so stale cleanup won't expire it
+                        pending[i]["status"] = "retry"
                         pending[i]["error"] = None
                         save_json(PENDING_FILE, pending)
                         st.rerun()

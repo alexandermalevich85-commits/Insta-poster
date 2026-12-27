@@ -104,7 +104,10 @@ def generate_daily_posts():
 
 def publish_due_posts() -> int:
     """Find and publish all posts whose scheduled_at has passed."""
-    from main import cmd_publish_next, load_pending
+    from main import cmd_cleanup_stale, cmd_publish_next, load_pending
+
+    # Drop posts overdue by more than a day so downtime doesn't flood the feed
+    cmd_cleanup_stale()
 
     published_count = 0
     max_per_run = 5  # safety limit
@@ -117,6 +120,9 @@ def publish_due_posts() -> int:
 
         has_due = False
         for post in pending:
+            # Skip posts already published (safety: even if status is stale)
+            if post.get("ig_media_id"):
+                continue
             if post["status"] in ("pending", "retry") and post.get("scheduled_at"):
                 scheduled_dt = datetime.fromisoformat(post["scheduled_at"])
                 if scheduled_dt <= now:

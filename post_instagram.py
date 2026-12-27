@@ -23,7 +23,14 @@ from config import (
 
 
 def _env(key: str, fallback: str = "") -> str:
-    """Re-read env var (handles Streamlit sidebar updates after import)."""
+    """Re-read env var; also checks st.secrets (handles Streamlit hot-reload)."""
+    try:
+        import streamlit as st
+        val = st.secrets.get(key)
+        if val:
+            return val
+    except Exception:
+        pass
     return os.getenv(key, fallback)
 
 log = logging.getLogger("insta-poster")
