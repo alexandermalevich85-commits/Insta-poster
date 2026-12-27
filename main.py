@@ -514,7 +514,12 @@ def cmd_watchdog():
     but never gets published. We look for posts with status="scheduled" whose
     publish_at_ts is more than 5 min in the past and call media_publish manually.
     """
+    from app_settings import load_settings
     from post_instagram import _publish_container
+
+    if not load_settings()["auto_publish_enabled"]:
+        print("Auto-publish disabled. Skipping watchdog.")
+        return
 
     pending = load_pending()
     tz = pytz.timezone(TIMEZONE)

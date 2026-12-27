@@ -206,13 +206,19 @@ with st.sidebar:
         })
         # Push to GitHub so workflows pick it up
         try:
-            sync_to_github(
+            _settings_pushed = sync_to_github(
                 [(_APP_SETTINGS_FILE, "Update automation settings via Streamlit")],
                 "Update automation settings via Streamlit",
             )
+        except Exception:
+            _settings_pushed = []
+        if _settings_pushed:
             st.success("✅ Настройки сохранены и отправлены в GitHub")
-        except Exception as e:
-            st.warning(f"Сохранено локально, но не удалось запушить: {e}")
+        else:
+            # Workflows read the GitHub copy, so don't pretend the change applied
+            _save_app_settings(_app_settings)
+            st.error("❌ Настройки НЕ применены: GitHub не принял изменения. "
+                     "Автоматизация работает по-старому. Проверьте GITHUB_TOKEN в секретах.")
 
     st.divider()
 

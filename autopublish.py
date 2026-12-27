@@ -104,7 +104,12 @@ def generate_daily_posts():
 
 def publish_due_posts() -> int:
     """Find and publish all posts whose scheduled_at has passed."""
+    from app_settings import load_settings
     from main import cmd_cleanup_stale, cmd_publish_next, load_pending
+
+    if not load_settings()["auto_publish_enabled"]:
+        log.info("Auto-publish disabled in app_settings.json. Skipping.")
+        return 0
 
     # Drop posts overdue by more than a day so downtime doesn't flood the feed
     cmd_cleanup_stale()

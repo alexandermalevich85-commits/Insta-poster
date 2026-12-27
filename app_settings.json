@@ -1,6 +1,6 @@
 {
-  "auto_generate_enabled": true,
-  "auto_publish_enabled": true,
+  "auto_generate_enabled": false,
+  "auto_publish_enabled": false,
   "posts_per_day": 10,
   "publish_times": [
     "10:00",

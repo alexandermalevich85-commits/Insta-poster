@@ -124,9 +124,9 @@ def sync_data_to_github(base_dir: str, message: str = "Auto-publish") -> list[st
 
 
 def sync_data_from_github(base_dir: str) -> list[str]:
-    """Pull pending_posts.json, ideas.json, history.json from GitHub via API."""
+    """Pull queue, ideas, history, prompts and app settings from GitHub via API."""
     pulled = []
-    for filename in ("pending_posts.json", "ideas.json", "history.json", "prompts.json"):
+    for filename in ("pending_posts.json", "ideas.json", "history.json", "prompts.json", "app_settings.json"):
         path = os.path.join(base_dir, filename)
         if pull_file(filename, path):
             pulled.append(filename)
