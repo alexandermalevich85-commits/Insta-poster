@@ -225,7 +225,9 @@ def _publish_container(
     for attempt in range(10):
         resp = requests.get(
             f"{GRAPH_API_BASE}/{container_id}",
-            params={"fields": "status_code", "access_token": token},
+            params={"fields": "status_code"},
+            # Header, not URL: request errors include the URL and get published
+            headers={"Authorization": f"Bearer {token}"},
             timeout=30,
         )
         resp.raise_for_status()

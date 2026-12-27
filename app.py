@@ -128,9 +128,13 @@ with st.sidebar:
     st.divider()
     st.subheader("API ключи")
 
-    claude_key = st.text_input("Claude API Key", value=os.getenv("CLAUDE_API_KEY", ""), type="password")
-    gemini_key = st.text_input("Gemini API Key", value=os.getenv("GEMINI_API_KEY", ""), type="password")
-    openai_key = st.text_input("OpenAI API Key", value=os.getenv("OPENAI_API_KEY", ""), type="password")
+    # Never pass stored keys as `value`: they are sent to every visitor's browser
+    def _key_hint(name: str) -> str:
+        return "Уже настроен" if os.getenv(name) else "Не задан"
+
+    claude_key = st.text_input("Claude API Key", placeholder=_key_hint("CLAUDE_API_KEY"), type="password")
+    gemini_key = st.text_input("Gemini API Key", placeholder=_key_hint("GEMINI_API_KEY"), type="password")
+    openai_key = st.text_input("OpenAI API Key", placeholder=_key_hint("OPENAI_API_KEY"), type="password")
 
     st.divider()
     st.subheader("Instagram")
@@ -141,13 +145,11 @@ with st.sidebar:
     ig_username = ""
     ig_password = ""
     imgbb_key = ""
-    ig_token = os.getenv("IG_ACCESS_TOKEN", "")
-    ig_user_id = os.getenv("IG_USER_ID", "")
 
     with st.expander("Дополнительно (не обязательно)"):
-        ig_token = st.text_input("IG Access Token", value=ig_token, type="password",
+        ig_token = st.text_input("IG Access Token", placeholder=_key_hint("IG_ACCESS_TOKEN"), type="password",
                                   help="Используется только если запускаешь приложение локально. На Streamlit Cloud не требуется.")
-        ig_user_id = st.text_input("IG User ID", value=ig_user_id,
+        ig_user_id = st.text_input("IG User ID", placeholder=_key_hint("IG_USER_ID"),
                                     help="Используется только если запускаешь приложение локально.")
 
     st.divider()
@@ -369,7 +371,7 @@ with tab_queue:
             "3. Save → дождись перезапуска (30 сек)"
         )
     else:
-        st.caption(f"✅ GitHub подключён ({_gh_token[:8]}...)")
+        st.caption("✅ GitHub подключён")
 
     pending = load_json(PENDING_FILE, [])
 
